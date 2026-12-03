@@ -54,16 +54,26 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _reject(self, status, message):
+        # Read (and drop) a small request body first: replying without reading it makes
+        # Windows reset the connection, so the client may never see the 403.
+        length = int(self.headers.get("Content-Length") or 0)
+        if 0 < length <= MAX_BODY:
+            self.rfile.read(length)
+        else:
+            self.close_connection = True
+        self._send(status, {"error": message})
+
     def _host_ok(self):
         if self.headers.get("Host", "") not in self.server.allowed_hosts:
-            self._send(403, {"error": "Forbidden host"})
+            self._reject(403, "Forbidden host")
             return False
         return True
 
     def _token_ok(self):
         token = self.headers.get("X-Sync-Token", "")
         if not secrets.compare_digest(token, self.server.token):
-            self._send(403, {"error": "Invalid or missing token. Reload the page."})
+            self._reject(403, "Invalid or missing token. Reload the page.")
             return False
         return True
 

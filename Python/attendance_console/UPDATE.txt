@@ -1,0 +1,14 @@
+DEVICE SYNC AGENT - UPDATE TO VERSION 2 (adds Attendance sync from Synergy)
+=========================================================================
+
+Do this AFTER the new Synergy code is deployed and "python manage.py migrate" has run.
+
+1. Copy everything in this folder INTO the attendance_console folder on KSC-SERVER01:
+     C:\Users\ADNAN SHER\Desktop\Scripts\attendance_console
+   Say Yes to replace. Do not touch .env, .venv or log.
+
+2. Restart the agent in an Administrator PowerShell:
+     schtasks /End /TN "PPMC Device Sync Agent"
+     schtasks /Run /TN "PPMC Device Sync Agent"
+
+3. In Synergy: Attendance -> Device Config -> Attendance sync -> Run attendance sync.

@@ -26,28 +26,13 @@ function Write-Step([string]$Message) {
     $line | Out-File -FilePath $InstallLog -Append -Encoding utf8
 }
 
-foreach ($path in @($AgentScript, $EnvFile)) {
+foreach ($path in @($VenvPython, $AgentScript, $EnvFile)) {
     if (-not (Test-Path -LiteralPath $path)) {
-        throw "Not found: $path. Copy the updated attendance_console files to $ProjectDir first, or pass -ProjectDir `"<your attendance_console folder>`"."
+        throw "Not found: $path. Copy the updated attendance_console files to $ProjectDir first (and run setup_remote_desktop.ps1 if .venv is missing)."
     }
 }
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 Write-Step "Installing '$TaskName' from $ProjectDir"
-
-# 0. Private Python environment (.venv) inside the project, so the SYSTEM task does not
-#    depend on a per-user Python installation
-if (-not (Test-Path -LiteralPath $VenvPython)) {
-    Write-Step "Creating .venv..."
-    $venvDir = Join-Path $ProjectDir ".venv"
-    if (Get-Command py.exe -ErrorAction SilentlyContinue) {
-        & py.exe -3 -m venv $venvDir
-    } elseif (Get-Command python.exe -ErrorAction SilentlyContinue) {
-        & python.exe -m venv $venvDir
-    } else {
-        throw "Python is not installed. Run setup_remote_desktop.ps1 first or install Python 3."
-    }
-    if (-not (Test-Path -LiteralPath $VenvPython)) { throw "Could not create $venvDir" }
-}
 
 # 1. Device sync settings in .env (no secrets; credentials stay as they are)
 $envText = Get-Content -LiteralPath $EnvFile -Raw

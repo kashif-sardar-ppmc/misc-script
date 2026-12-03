@@ -217,3 +217,11 @@ python device_sync.py dry-run              # compare only
 python device_sync.py sync --ids 202       # copy selected IDs (asks YES)
 python device_sync.py verify               # status only
 ```
+
+### Restart Device Sync Agent
+
+To restart the background agent:
+
+```cmd
+schtasks /End /TN "PPMC Device Sync Agent"
+schtasks /Run /TN "PPMC Device Sync Agent"

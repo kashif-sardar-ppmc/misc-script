@@ -27,7 +27,7 @@ JOB_TABLE = "hik_device_sync_job"
 SNAPSHOT_TABLE = "hik_device_snapshot"
 AGENT_TABLE = "hik_device_sync_agent"
 SNAPSHOTS_KEPT = 50
-AGENT_VERSION = "1"
+AGENT_VERSION = "2"          # 2 = also runs "attendance" jobs (user_sync.attendance_job)
 
 FINAL_STATES = {"done", "failed"}
 
@@ -168,7 +168,7 @@ def snapshot_payload(snapshots):
 
 class Agent:
     def __init__(self, store, service, *, name, hostname, devices, poll_seconds=3, heartbeat_seconds=15,
-                 queue_max_age=120, clock=time.monotonic):
+                 queue_max_age=120, clock=time.monotonic, attendance_factory=None):
         self.store = store
         self.service = service
         self.name = name
@@ -180,6 +180,8 @@ class Agent:
         self.clock = clock
         self.started_at = None
         self.current = None                  # id of the database job being run
+        self._status = None                  # callable returning the running job's dict
+        self.attendance_factory = attendance_factory
         self._mx = threading.Lock()
         self._pending_job = None             # (db id, job copy) waiting to be written
         self._pending_snapshots = []
@@ -244,12 +246,13 @@ class Agent:
         if self._last_heartbeat is None or self.clock() - self._last_heartbeat >= self.heartbeat_seconds:
             self._heartbeat()
         if self.current is not None:
-            job = self.service.job_status()
+            job = self._status() if self._status else None
             finished = not job or job["state"] != "running"
             self.flush()
             if finished:
                 log.info("Job %s finished: %s", self.current, job and job["state"])
                 self.current = None
+                self._status = None
             else:
                 return 1
         self.store.cancel_expired(self.queue_max_age)
@@ -265,6 +268,15 @@ class Agent:
         who = claimed["requested_by"] or "unknown"
         log.info("Job %s: %s requested by %s %s", claimed["id"], claimed["type"], who, params)
         try:
+            if claimed["type"] == "attendance":
+                factory = self.attendance_factory
+                if factory is None:
+                    from user_sync.attendance_job import AttendanceJob as factory
+                job = factory(params, on_update=self._on_job_update)
+                self._status = job.status
+                job.start()
+                return
+            self._status = self.service.job_status
             if claimed["type"] == "refresh":
                 self.service.start_refresh()
             elif claimed["type"] == "sync":
@@ -284,3 +296,4 @@ class Agent:
                 "state": "failed", "error": str(exc), "steps": [{"text": str(exc), "level": "error"}],
                 "ops": [], "summary": None, "api_requests": 0})
             self.current = None
+            self._status = None

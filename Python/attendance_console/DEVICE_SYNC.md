@@ -78,8 +78,16 @@ prevents two syncs at once works per PC, so a CLI or local-UI sync on another PC
 - Reports are saved on the office PC under `reports\`. **Download report** in Synergy builds one from the database.
 - Who can open the page: users with the flag `can-manage-device-sync` (admin role by default; change it in Synergy Flags).
 
-The page design comes from `ui/index.html`. After changing it, regenerate the Synergy template:
-`python tools/build_synergy_template.py D:\PPMC\Projects\employ_assessment_system`.
+The Synergy page (`attendance/templates/attendance/device_sync.html`) uses the Synergy layout and styling.
+It has the same features as `ui/index.html` but is maintained separately.
+
+### Attendance sync from Synergy
+
+The **Attendance sync** tab on the same page runs the normal attendance import through the agent:
+Yesterday, Today, Last N days (1-93) or a date range (up to 93 days), for all employees or for chosen IDs.
+It calls the same functions as `sync_attendance.py` and the 2-hourly task, so it only UPSERTs
+`employee_attendance`, and re-running a period is safe. The full import (TRUNCATE) is not available
+there. The scheduled 2-hourly task keeps running as before. This needs agent version 2 (`user_sync/attendance_job.py`).
 
 ---
 
@@ -256,7 +264,7 @@ but it is not recommended until several manual runs have verified cleanly.
 
 ## Tests
 
-`tests/` (59 tests, standard library `unittest`, no network or DB) covers:
+`tests/` (67 tests, standard library `unittest`, no network or DB) covers:
 - scenarios A/B/C/D
 - identity conflicts, admin, visitor and duplicate handling
 - ID and direction selection

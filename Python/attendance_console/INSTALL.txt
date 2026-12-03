@@ -1,0 +1,24 @@
+DEVICE SYNC AGENT - install on the attendance PC (C:\scripts\attendance_console)
+==============================================================================
+
+Do this AFTER Synergy has been deployed and "python manage.py migrate" has run.
+
+1. Copy everything in this folder INTO C:\scripts\attendance_console
+   (say Yes to replace config.py, README.md, .gitignore, requirements.txt).
+   - Do NOT delete or replace the .env, .venv or log folders already there.
+   - config.py only gets new settings at the end; attendance sync is not changed.
+
+2. Open PowerShell as Administrator and run:
+
+     cd C:\scripts\attendance_console
+     powershell.exe -ExecutionPolicy Bypass -File .\install_device_sync_agent.ps1
+
+   It must print OK for the Database and both devices, then "Done".
+
+3. Open Synergy -> Attendance -> Device Config.
+   The header should show "Office agent online". Click "Refresh from devices".
+
+Stop the agent:    schtasks /End /TN "PPMC Device Sync Agent"
+Remove the agent:  schtasks /Delete /TN "PPMC Device Sync Agent" /F
+Agent log:         C:\scripts\attendance_console\log\device_sync_yyyy-MM-dd.log
+Full guide:        DEVICE_SYNC.md -> "Synergy Device Config page"
