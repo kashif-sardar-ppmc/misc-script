@@ -17,3 +17,9 @@ log/*
 logs/*
 !log/.gitkeep
 !logs/.gitkeep
+
+# Device user sync output (contains employee names / profile data)
+sync_snapshots/
+reports/
+device_sync.lock
+device_sync_agent.lock

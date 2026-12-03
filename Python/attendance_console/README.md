@@ -199,3 +199,21 @@ python sync_attendance.py --full
 - You cannot use `--full` and `--daily` together
 - Date format is always `YYYY-MM-DD`
 - Type `b` anywhere to go back to the previous menu
+
+---
+
+## Device Employee Sync (separate tool)
+
+`device_sync.py` copies missing employees, faces and fingerprints between the
+First Floor (192.168.18.36) and Third Floor (192.168.18.35) terminals. It does
+not touch attendance collection. Full guide: [DEVICE_SYNC.md](DEVICE_SYNC.md).
+
+**Easiest:** double-click `Device Sync UI.bat` to open the dashboard in your browser.
+
+**From Synergy (any browser):** Attendance -> Device Config. Needs `Device Sync Agent.bat` running on this office PC.
+
+```powershell
+python device_sync.py dry-run              # compare only
+python device_sync.py sync --ids 202       # copy selected IDs (asks YES)
+python device_sync.py verify               # status only
+```

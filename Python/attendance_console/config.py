@@ -44,3 +44,31 @@ else:
 # Full import start date
 # --------------------
 FULL_IMPORT_START_DATE = os.getenv("FULL_IMPORT_START_DATE", "2023-01-01")
+
+# --------------------
+# Device user synchronisation (device_sync.py) - not used by attendance sync
+# --------------------
+# SYNC_DEVICES=first_floor=192.168.18.36,third_floor=192.168.18.35
+# If unset, devices are derived from DEVICE_URLS and labelled by IP.
+def _parse_sync_devices(raw):
+    devices = {}
+    for item in (raw or "").split(","):
+        item = item.strip()
+        if not item:
+            continue
+        if "=" not in item:
+            print(f"[ERROR] SYNC_DEVICES entry '{item}' must look like label=ip")
+            sys.exit(1)
+        label, host = (part.strip() for part in item.split("=", 1))
+        devices[label] = host
+    return devices
+
+
+SYNC_DEVICES = _parse_sync_devices(os.getenv("SYNC_DEVICES"))
+if not SYNC_DEVICES:
+    from urllib.parse import urlparse
+    SYNC_DEVICES = {urlparse(u).hostname: urlparse(u).hostname for u in DEVICE_URLS}
+
+SYNC_SCHEME = os.getenv("SYNC_SCHEME", "https").strip().lower()       # both terminals serve HTTPS (self-signed)
+SYNC_VERIFY_TLS = os.getenv("SYNC_VERIFY_TLS", "false").strip().lower() == "true"
+SYNC_TIMEOUT = int(os.getenv("SYNC_TIMEOUT", "20"))
